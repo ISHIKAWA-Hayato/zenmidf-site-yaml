@@ -1,90 +1,147 @@
-# zenmidf 駅別ページ（YAML 生成方式）
+<div align="center">
 
-zenmidf.jp の駅別ページを、駅データ（YAML）からテンプレートで生成し、GitHub Actions でロリポップへ自動アップロードする仕組み。
-**このリポジトリが駅別ページの正本**。対象の会社のページを、旧フォルダの HTML や FTP で直接直さない（次の自動アップロードで上書きされる）。
+# 全国マルス情報データファイル
 
-## 対象（2026-11-16 時点）
+**zenmidf.jp の駅別ページを、駅データ（YAML）から生成して公開するリポジトリ**
+
+[![サイト](https://img.shields.io/badge/site-zenmidf.jp-2b6cb0)](https://www.zenmidf.jp)
+[![公開](https://github.com/ISHIKAWA-Hayato/zenmidf-site-yaml/actions/workflows/deploy.yml/badge.svg)](https://github.com/ISHIKAWA-Hayato/zenmidf-site-yaml/actions/workflows/deploy.yml)
+[![駅データ](https://img.shields.io/badge/data-CC%20BY--NC%204.0-lightgrey)](LICENSE.md)
+
+[収録状況](#収録状況) ・ [しくみ](#しくみ) ・ [編集に参加する](#編集に参加する) ・ [手元で動かす](#手元で動かす) ・ [フォルダ構成](#フォルダ構成) ・ [ライセンス](#ライセンス)
+
+</div>
+
+---
+
+JR 6社と私鉄・三セクの駅ごとに、窓口・営業時間・券売機・マルス端末の設置状況を 1駅1ファイルの YAML で持ち、テンプレートからページを作って自動で公開します。
+
+> [!IMPORTANT]
+> **このリポジトリが駅別ページの正本です。** サーバー上の HTML を FTP で直接直しても、次の公開で上書きされます。
+
+## 収録状況
+
+<sub>2026-12-01 時点</sub>
+
 | 会社 | フォルダ | 駅数 |
-|---|---|---|
-| JR北海道 | `data/01-Hokkaido/` | 96 |
-| JR東日本 | `data/02-East-Japan/` | 761 |
-| JR東海 | `data/03-Central-Japan/` | 93 |
-| JR西日本 | `data/04-West-Japan/` | 252 |
-| JR四国 | `data/05-Shikoku/` | 36 |
-| JR九州 | `data/06-Kyushu/` | 204 |
-| 私鉄・三セク 9社 | `data/99-Others/21-Izukyu/` ～ `37-Hokuetsu-Kyuko/` | 63 |
+|---|---|--:|
+| JR北海道 | [`01-Hokkaido`](data/01-Hokkaido) | 96 |
+| JR東日本 | [`02-East-Japan`](data/02-East-Japan) | 761 |
+| JR東海 | [`03-Central-Japan`](data/03-Central-Japan) | 153 |
+| JR西日本 | [`04-West-Japan`](data/04-West-Japan) | 252 |
+| JR四国 | [`05-Shikoku`](data/05-Shikoku) | 36 |
+| JR九州 | [`06-Kyushu`](data/06-Kyushu) | 204 |
+| 私鉄・三セク 9社 | [`99-Others`](data/99-Others) | 63 |
+| **計** | | **1,565** |
 
-全社とも YAML が正。駅別ページを FTP で直接直すことはしない（2026-11-16 に JR北海道・JR東日本・JR東海を FTP から切り替え）。
+## しくみ
 
-## ライセンス・規約
-- 駅データは CC BY-NC 4.0（出典表示・非営利なら再利用可）。駅写真は撮影者に著作権があり対象外。コードなどは対象外。詳しくは `LICENSE.md`
-- サイトの利用規約は `pages/terms.html`、プライバシーポリシーは `pages/privacy.html`（全ページのフッターからリンク）。写真の提供条件（著作権は撮影者、zenmidf がサイズ変更・加工・修正して載せる許諾）も利用規約に書いてある
-
-## ふだんの流れ
+```mermaid
+flowchart LR
+    A["駅データを直す<br/>data/*.yaml"] --> B["PR"]
+    B --> C{"PR の確認<br/>（build）"}
+    C -- 通過 --> D["代表が承認<br/>してマージ"]
+    D --> E["Actions<br/>生成"]
+    E --> F[("ロリポップ<br/>zenmidf.jp")]
+    P["駅写真<br/>共有ドライブ「受付」"] -- GAS・1時間おき --> Q["inbox/"]
+    Q --> E
 ```
-ブランチで YAML を直す → PR → Actions「PR の確認」→ 代表が承認してマージ → Actions：（駅写真の取り込み）→ 生成 → ロリポップへアップロード
-```
-- **`main` は保護している**（ルールセット「main の保護」）：PR 必須・承認1・確認「build」必須・強制 push と削除の禁止。迂回できるのは代表（リポジトリ管理者）だけ
-- **作業の前に必ず pull**。GAS（駅写真の送信）と Actions（写真の取り込み結果）は代表のトークンで `main` に直接コミットする（Actions は Secrets の `WRITEBACK_TOKEN`。このリポジトリの Contents 読み書きだけの、期限付きのトークン。期限が切れたら作り直して Secrets を入れ替える）
-- PR は1ファイルごとではなく、1回の報告分をまとめて1つにする。やり方は `docs/pr-guide.md`
-- 駅データの書き方・決まりごとは `AGENTS.md`（AI に頼むときもこれに沿う。Claude Code は `CLAUDE.md` 経由で読む）
-- 新しい駅の実装や大きな変更のあとは、DF スプレッドシートと照合する（下記）
 
-### 駅写真
-`inbox/` に `<会社番号2桁>-<駅ID>.png` を置く（共有ドライブの「受付」に置けば GAS が1時間おきに送る。名前がなくても位置情報・OCR で駅を当てる）と、Actions が 800×600 PNG にして `data/<会社>/images/` に入れ、駅データの `画像:` も直して本番に出す。詳しくは `docs/images-guide.md`。
+- **`main` は保護されています。** PR・承認1件・確認「build」の通過が必須で、強制 push と削除はできません
+- **駅写真** は `inbox/` に届くと、Actions が 800×600 の PNG にして駅データの `画像:` も直し、そのまま公開します。名前がない写真も位置情報・OCR で駅を当てます
 
-## フォルダ
-- `data/<会社フォルダ>/` … 駅データ（1駅1ファイル）と一覧データ `_index.yaml`
-- `data/<会社フォルダ>/images/` … 駅写真（800×600 PNG）。ビルドでそのまま dist にコピーされ、アップロードされる
-- `data/99-Others/` … 私鉄・三セク。サイトと同じく1段深い。入口ページ（99-Others.html）は `_portal.yaml` から生成し、配下の会社がフォルダ名順に並ぶ（入口での会社名は `_index.yaml` の `入口表示名` で変えられる）
-- `inbox/` … 駅写真の受け口。取り込めなかったものは `inbox/_error/` に理由（.txt）付きで残る
-- `templates/` … ページの型（`base.html` が全ページ共通の外枠、`station.html` 駅、`company.html` 会社一覧、`portal.html` 入口）
-- `site.yaml` … メニュー・サイト名・ファビコンなど全ページ共通の設定
-- `pages/` … トップ階層のページ（ホーム・駅別ページ・About US・サポート・DF検索・リンク集・エラーページなど16枚）。本文はHTMLのまま、メニューだけ `site.yaml` から入る（2026-11-11 に公開中のものを取り込み）
-- `tools/` … 道具（下記）
-- `gas/drive_to_inbox.gs` … 共有ドライブ「受付」→ `inbox/` の GAS（GAS 側に貼って使う。ここは控え）
-- `original/` … JR四国の YAML 化のときに比較に使った公開中ページ（2026-11-09時点）
-- `docs/deploy-guide.md` … 自動アップロードの設定・FTP パスワードを変えたとき・戻し方
-- `docs/images-guide.md` … 駅写真のファイル名のルールと共有ドライブ連携の設定
-- `.github/workflows/deploy.yml` … 自動アップロード（写真の取り込み → 生成 → FTPS）
-- `dist/` … 生成結果（GitHub には送らない）／ `zenmidf.xlsx` … DF の写し（GitHub には送らない）
+## 編集に参加する
 
-## 道具
-```
+| やりたいこと | 読むもの |
+|---|---|
+| 駅データの書き方・決まりごと（AI に頼むときも） | [`AGENTS.md`](AGENTS.md) |
+| PR の出し方・まとめ方 | [`docs/pr-guide.md`](docs/pr-guide.md) |
+| 駅写真の送り方・ファイル名のルール | [`docs/images-guide.md`](docs/images-guide.md) |
+
+> [!TIP]
+> PR は1ファイルごとではなく、**1回の報告分をまとめて1つ** にしてください。
+
+## 手元で動かす
+
+```sh
 pip install pyyaml jinja2 beautifulsoup4 html5lib pillow openpyxl
+python tools/build.py        # data/ → dist/ に生成（Actions と同じもの）
 ```
+
+<details>
+<summary><b>道具の一覧</b></summary>
+
 | コマンド | 内容 |
 |---|---|
-| `python tools/build.py` | `data/` から `dist/` に生成（Actions でも同じものを動かす） |
+| `python tools/build.py` | `data/` から `dist/` に生成 |
 | `python tools/check_df.py --changed` | origin/main から変えた駅を DF と照合（`-s 駅ID`、`-c 会社フォルダ`、`--missing` で未実装の駅も） |
-| `python tools/make_coords.py <N02のzip>` | 国土数値情報から駅の座標表 `data/_coords.csv` を作る（写真の駅の自動判定用） |
 | `python tools/import_images.py` | `inbox/` の写真を取り込む（ふだんは Actions が動かす） |
+| `python tools/make_coords.py <N02のzip>` | 国土数値情報から駅の座標表 `data/_coords.csv` を作る（写真の駅の自動判定用） |
 | `python tools/html2yaml.py <駅ページのフォルダ> <出力フォルダ>` | 旧 HTML の駅ページ → 駅データ |
 | `python tools/index2yaml.py <一覧HTML> <駅データフォルダ> <会社コード> <アイコン規則YAML>` | 旧 HTML の会社一覧 → `_index.yaml` |
 | `python tools/compare.py <元HTMLのフォルダ> <dist の会社フォルダ>` | 元ページと生成ページの `<main>` を見た目の単位で比較 |
-| `python tools/fetch_live.py <出力フォルダ> <会社フォルダ>...` | 本番サイトの駅別ページを会社ごとに取ってくる（compare.py で本番と生成ページを見比べるとき） |
+| `python tools/fetch_live.py <出力フォルダ> <会社フォルダ>...` | 本番の駅別ページを会社ごとに取ってくる（compare.py で見比べるとき） |
 
-### DF スプレッドシートとの照合
-スプレッドシートを「ファイル → ダウンロード → Microsoft Excel (.xlsx)」で保存し、リポジトリ直下に `zenmidf.xlsx` として置く（古い写しを残さない）。
-駅×シート単位で、設備の有無・機種・端末数・営業時間・営業形態・駅員配置・廃止済／掲載外との矛盾を報告する。YAML もシートも書き換えない。私鉄・三セクの自社 POS は DF の対象外なので照合しない。
+</details>
 
-## 会社を増やすとき
+<details>
+<summary><b>DF スプレッドシートとの照合</b></summary>
+
+スプレッドシートを「ファイル → ダウンロード → Microsoft Excel (.xlsx)」で保存し、リポジトリ直下に `zenmidf.xlsx` として置きます（古い写しは残さない）。`check_df.py` は駅×シート単位で、設備の有無・機種・端末数・営業時間・営業形態・駅員配置・廃止済／掲載外との矛盾を報告します。YAML もシートも書き換えません。私鉄・三セクの自社 POS は DF の対象外なので照合しません。
+
+新しい駅の実装や大きな変更のあとに使います。
+
+</details>
+
+## フォルダ構成
+
+```
+data/
+├── 01-Hokkaido/ … 06-Kyushu/   JR各社：1駅1ファイル ＋ 一覧 _index.yaml ＋ images/（駅写真）
+├── 99-Others/                   私鉄・三セク（会社フォルダを足すと入口ページ _portal.yaml に並ぶ。
+│                                入口での会社名は各社 _index.yaml の 入口表示名 で変えられる）
+└── _coords.csv                  写真の駅判定用の座標表
+pages/          ホーム・About US・サポート・DF検索などトップ階層のページ（本文は HTML のまま、
+                メニューだけ site.yaml から入る。images/ に置いた画像はサーバーの html/images/ へ）
+templates/      ページの型（base 共通の外枠／station 駅／company 会社一覧／portal 入口）
+site.yaml       メニュー・サイト名など全ページ共通の設定
+inbox/          駅写真の受け口（取り込めなかったものは _error/ に理由付きで残る）
+tools/          生成・照合・変換の道具
+gas/            共有ドライブ → inbox/ の GAS（GAS 側に貼って使う控え）
+docs/           手引き
+original/       JR四国の YAML 化のときに比較に使った公開中ページ（2026-11-09時点）
+.github/        PR の確認（check.yml）と公開（deploy.yml）
+```
+
+`dist/`（生成結果）と `zenmidf.xlsx`（DF の写し）は GitHub には送りません。
+
+<details>
+<summary><b>運用メモ（代表・管理者向け）</b></summary>
+
+### 作業の前に必ず pull
+GAS（駅写真の送信）と Actions（写真の取り込み結果）は、代表のトークンで `main` に直接コミットします。Actions が使うのは Secrets の `WRITEBACK_TOKEN`（このリポジトリの Contents 読み書きだけの、期限付きのトークン）。期限が切れたら作り直して Secrets を入れ替えます。`main` の保護（ルールセット「main の保護」）を迂回できるのは代表だけです。
+
+### 会社を増やすとき
 1. 旧 HTML を `html2yaml.py` で駅データに、`index2yaml.py` で `_index.yaml` に変換（アイコン規則は既存の会社を参考に。機種で分けるなら5つ目の要素）
 2. `build.py` で生成し、`compare.py` で元ページと全ページ比較。食い違いは「直す」か「意図した変更として記録する」かを決める
 3. `check_df.py` の会社対応表（DF の「所属会社」→ フォルダ）に足す
 4. 他社の一覧からその会社の駅へのリンクがあれば `{他社駅: <会社フォルダ>/<駅ID>}` に置き換える
 5. 以後その会社のページは旧フォルダで直さない
 
-## 変換時の検証記録
-- **JR北海道・JR東日本・JR東海（2026-11-16 変換・同日切替、移行期間なし）**：FTP での更新を止めたあとの本番のページを変換し、駅ページ＋一覧 953 枚中 951 枚が見た目の単位で一致。残る2枚は意図した違い（JR東日本の一覧：画像の alt の誤記「アイコン30」を「アイコン6」に／十日町：画像の段落の他社案内を画像の下の段落へ。04〜06 と同じ扱い）。「駅社員が不在」は「係員が不在」に統一。HTML のコメント（編集者のメモ）は駅データに入らない。サーバーにあった駅写真 90 枚は `data/<会社>/images/` に取り込み、`画像:` は `images/…` にそろえた
-- **JR四国（2026-11-09）**：駅ページ 36/36・一覧 1/1 が見た目の単位で元と一致。一覧アイコンは全41か所が駅データからの自動判定で一致
-- **JR西日本・JR九州（2026-11-09 変換、2026-11-11 検証）**：手元の元 HTML と変換時点（fd5d783）の生成結果を比べ、駅ページは JR西日本 252/252・JR九州 204/204 が見た目の単位で元と一致。一覧は次を除いて一致し、いずれも変換後を正とした
-  - JR九州：みどりの窓口がある駅の POS アイコンを外した（門司港・小倉・赤間・博多・佐賀・唐津・別府。アイコン規則の「みどりの窓口があれば数えない」による）
-  - 元の一覧と駅ページが食い違っていた3駅は駅データに合わせた：新高岡（アシストマルスあり）、（福）柏原（みどりの券売機なし）、筑後船小屋（定期券の券売機なし）
-  - 南行橋・新田原は変換後に元の一覧へ足されたもので、別途反映済み
-  - 変換後に変わった駅ページ（139駅）は、すべて個別のコミット（写真の追加・データ更新・「係員」への表記統一）で説明がつく
-- **私鉄・三セク9社（2026-11-09）**：63駅＋各社一覧＋入口ページの `<main>` が、次の意図した変更を除いて元と一致。JR3社の生成結果は変更前と同一
-  - 駅画像の段落にあった「JR西日本○○駅は<a>こちら</a>」（加賀温泉・金沢・小松・富山）を、画像の下の段落（駅注記の `他社ページ`）にそろえた
-  - 3階層目で切れていた撤去・設置アイコンのパス（`../../svg/`）を `../../../svg/` に修正（富山）
-  - 一覧の `alt=" アイコン2"` の余計な空白を除去
-- **全社共通で意図的に統一した外枠**：ファビコン（駅ページの `../../images/fav.jpg` はサーバーに存在しない）→ `/images/fav.png`、フッターの旧サイト名「全国「みどりの窓口」データファイル」→ サイト名
+### 関連する手引き
+- [`docs/deploy-guide.md`](docs/deploy-guide.md) … 自動アップロードの設定・FTP パスワードを変えたとき・戻し方
+- [`docs/migration-log.md`](docs/migration-log.md) … 旧 HTML から切り替えたときの検証記録（2026-11-16 に全社が YAML 管理に）
+
+</details>
+
+## ライセンス
+
+| 部分 | 扱い |
+|---|---|
+| 駅データ（`data/` の YAML・CSV） | [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/deed.ja)：出典を示し、非営利なら再利用可 |
+| 駅写真 | 著作権は撮影者。転載には撮影者の許諾が必要 |
+| コード・テンプレート・ページ・デザイン | 対象外（著作権は運営チーム） |
+
+詳しくは [`LICENSE.md`](LICENSE.md)、サイトの[利用規約](https://www.zenmidf.jp/terms.html)・[プライバシーポリシー](https://www.zenmidf.jp/privacy.html)を見てください。写真の提供条件も利用規約にあります。
+
+<div align="center"><sub>© 全国マルス情報データファイル（zenmidf）運営チーム</sub></div>
