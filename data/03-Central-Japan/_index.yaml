@@ -34,6 +34,9 @@
     - mikawa-anjo
     - nagoya
     - gifu-hashima
+    - maibara
+    - kyoto
+    - shin-osaka
 - ID: chukyo
   名称: 中京エリア
   路線:
@@ -112,7 +115,7 @@
     - chu_kanayama
     - nagoya
   - 名称: 東海道本線（中京）
-    後注記: ※米原駅は在来線（JR西日本）の情報となります。JR東海・米原駅は東海道新幹線の項目からご確認いただけます。（未実装）
+    後注記: ※米原駅は在来線（JR西日本）の情報となります。JR東海・米原駅は東海道新幹線の項目からご確認いただけます。
     駅:
     - futagawa
     - toyohashi
