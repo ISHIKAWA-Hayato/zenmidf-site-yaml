@@ -24,7 +24,7 @@
 - 名称: 宗谷本線
   駅: [asahikawa, nagayama, shibetsu, nayoro, otoineppu, horonobe, minami-wakkanai, wakkanai]
 - 名称: 千歳線
-  駅: [sapporo, naebo, hako_shiroishi, heiwa, shin-sapporo, kami-nopporo, kita-hiroshima, shimamatsu, megumino, eniwa, chi_chitose, minami-chitose, new-chitose-airport, tomakomai]
+  駅: [sapporo, naebo, hako_shiroishi, heiwa, shin-sapporo, kami-nopporo, kita-hiroshima, shimamatsu, megumino, eniwa, chi_chitose, minami-chitose, new-chitose-airport, numanohata, tomakomai]
 - 名称: 根室本線
   駅: [takikawa, furano, shintoku, tokachi-shimizu, memuro, obihiro, satsunai, makubetsu, ikeda, urahoro, shiranuka, kushiro, akkeshi, nemuro]
 - 名称: 函館本線
@@ -41,7 +41,7 @@
   - kikonai
   - shin-hakodate-hokuto
 - 名称: 室蘭本線
-  駅: [oshamanbe, toya, datemombetsu, higashi-muroran, muroran, horobetsu, noboribetsu, shiraoi, tomakomai, muro_oiwake, iwamizawa]
+  駅: [oshamanbe, toya, datemombetsu, higashi-muroran, muroran, horobetsu, noboribetsu, shiraoi, tomakomai, numanohata, muro_oiwake, iwamizawa]
 付記HTML: |-
   <div class="station-container">
   <h3>JR北海道管内の業務委託駅に関して</h3>
