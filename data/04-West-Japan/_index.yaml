@@ -77,6 +77,25 @@
     - fukui
     - echizen-takefu
     - tsuruga
+- ID: keiji
+  名称: 京滋エリア
+  路線:
+  - 名称: 草津線
+    駅: [koka, terasho, konan, kibukawa, mikumo, kusatsu]
+  - 名称: 湖西線
+    駅: [yamashina, otsukyo, karasaki, hieizan-sakamoto, ogotoonsen, katata, ko_ono, wani, adogawa, omi-imazu]
+  - 名称: 山陰本線（嵯峨野線）
+    駅: [kyoto, umekoji-kyotonishi, tambaguchi, nijo, emmachi, hanazono, uzumasa, saga-arashiyama, umahori, kameoka, namikawa, sonobe]
+  - 名称: 東海道本線（琵琶湖線・JR京都線※）
+    注記: ※琵琶湖線は北陸本線長浜～米原間および東海道本線米原～京都間、JR京都線は東海道本線京都～大阪間の路線愛称です。
+    駅: [maibara, hikone, minami-hikone, kawase, inae, notogawa, azuchi, omi-hachiman, shinohara, yasu, moriyama, ritto, kusatsu,
+      minami-kusatsu, to_seta, ishiyama, zeze, otsu, yamashina, kyoto, nishioji, to_katsuragawa, mukomachi, nagaokakyo, to_yamazaki,
+      shimamoto, takatsuki, settsu-tonda, jr-sojiji, ibaraki, senrioka, kishibe, suita]
+  - 名称: 奈良線
+    駅: [tanakura, joyo, jr-ogura, uji, obaku, kohata, rokujizo, inari, tofukuji, kyoto]
+  - 名称: 北陸本線（琵琶湖線※）
+    注記: ※琵琶湖線は北陸本線長浜～米原間および東海道本線米原～京都間の路線愛称です。
+    駅: [maibara, nagahama, torahime, hoku_takatsuki, kinomoto, tsuruga]
 - ID: wakayama
   名称: 和歌山・福知山エリア
   路線:
