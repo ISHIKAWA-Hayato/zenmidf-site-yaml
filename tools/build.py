@@ -7,6 +7,8 @@
 - 駅写真: data/<会社フォルダ>/images/ → dist/station-individual/<会社フォルダ>/images/ にそのままコピー
 - 駅の一覧: dist/station-individual/stations.json（会社番号・駅ID・駅名・よみ・ローマ字・座標・全国の同名駅の数）。
   共有ドライブの写真から駅を当てる GAS が読む。座標は data/_coords.csv（tools/make_coords.py で作る）
+- エキ直（駅名で会社横断検索）の索引: dist/station-individual/ekichoku.json（駅名・よみ・ローマ字・会社・リンク・アイコン6枠）。
+  pages/ekichoku.html がブラウザ内で読んで検索する。準備中の会社は含めない
 - 会社はグループの下にも置ける: data/99-Others/<会社フォルダ>/ → dist/station-individual/99-Others/<会社フォルダ>/
   グループの入口ページは data/<グループ>/_portal.yaml から作る（配下の会社を並べる）
 - トップ階層のページ: pages/**/*.html → dist/top/ （ホーム・About US・エラーページなど。本文はHTMLのまま）
@@ -213,6 +215,42 @@ def write_station_list(everyone):
     return len(out) - len(nopage), sum(1 for e in out if "lat" in e and e["id"]), len(nopage)
 
 
+def write_search_index(everyone):
+    """エキ直（pages/ekichoku.html）が読む検索用の索引。アイコンは一覧ページと同じもの（一覧での上書き指定も反映）。
+    形式: {"companies": [[会社名, 一覧クラス], ...], "icons": [アイコン名, ...], "legend": [[アイコン, 代替文字, 設備名], ...],
+           "stations": [[駅名, よみ, ローマ字, 会社番号(companies の添字), リンク(station-individual/ から), [アイコン添字 x6]], ...]}"""
+    companies, icons, legend, rows = [], [], [], []
+    seen_legend = set()
+
+    def icon_no(name):
+        if name not in icons:
+            icons.append(name)
+        return icons.index(name)
+
+    for folder, (idx, stations) in sorted(everyone.items()):
+        if idx.get("準備中"):
+            continue
+        ci = len(companies)
+        companies.append([idx.get("会社名", folder), idx.get("一覧クラス", "")])
+        for icon, alt, name in idx.get("凡例", []):
+            if icon not in seen_legend:
+                seen_legend.add(icon)
+                legend.append([icon, alt, name])
+        override = {}   # 一覧でアイコンを上書きしている駅
+        for line in [l for a in idx.get("エリア", []) for l in a["路線"]] + idx.get("路線", []):
+            for e in line.get("駅", []):
+                if isinstance(e, dict) and "駅" in e and e.get("アイコン"):
+                    override.setdefault(e["駅"], e["アイコン"])
+        for sid, st in stations.items():
+            ic = override.get(sid) or derive_icons(st, idx["アイコン規則"])
+            rows.append([st.get("駅名", ""), st.get("よみ", ""), st.get("ローマ字", ""), ci,
+                         f"{folder}/{sid}.html", [icon_no(i) for i in ic]])
+    data = {"companies": companies, "icons": icons, "legend": legend, "stations": rows}
+    (DIST / "station-individual" / "ekichoku.json").write_text(
+        json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    return len(rows), len(companies)
+
+
 def menu_html(site, skip_home=False):
     items = [(label, url) for label, url in site["メニュー"] if not (skip_home and url.rstrip("/") == site["トップ"].rstrip("/"))]
     return "<ul>\n" + "".join(f'<li><a href="{url}">{label}</a></li>\n' for label, url in items) + "</ul>"
@@ -254,6 +292,8 @@ def main():
         print(f"{folder.relative_to(DATA).as_posix()}: 入口ページ（{n} 社）")
     n, located, nopage = write_station_list(everyone)
     print(f"stations.json: {n} 駅（座標あり {located}）＋ ページのない駅 {nopage}")
+    n, nc = write_search_index(everyone)
+    print(f"ekichoku.json（エキ直の索引）: {n} 駅・{nc} 社")
     if (ROOT / "pages").is_dir():
         print(f"トップ階層のページ: {build_pages(site)} 枚")
 

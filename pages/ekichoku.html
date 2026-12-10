@@ -1,0 +1,225 @@
+<!doctype html>
+
+<html lang="ja">
+    <head>
+        <script async="" src="https://www.googletagmanager.com/gtag/js?id=G-M4EWZ424QB"></script>
+        <script>
+            window.dataLayer = window.dataLayer || [];
+            function gtag() {
+                dataLayer.push(arguments);
+            }
+            gtag("js", new Date());
+            gtag("config", "G-M4EWZ424QB");
+        </script>
+        <meta charset="utf-8" />
+        <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+        <title>エキ直 | 全国マルス情報データファイル</title>
+        <meta content="駅名から、会社を横断して駅別ページを探せます。" name="description" />
+        <link href="/images/fav.png" rel="icon" type="image/png" />
+        <link href="css/style.css" rel="stylesheet" />
+        <style>
+            .ekichoku-form { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+            .ekichoku-form input[type="search"] {
+                flex: 1 1 14rem; max-width: 300px; padding: 0.5rem; font-size: 1rem;
+                border: 1px solid #ccc; border-radius: 4px;
+            }
+            .ekichoku-form button {
+                padding: 0.5rem 1.25rem; font-size: 1rem; font-weight: bold; cursor: pointer;
+                border: none; border-radius: 4px; background: #2e7d32; color: #fff;
+            }
+            .ekichoku-form button:hover { background: #1b5e20; }
+            .ekichoku-count { font-weight: bold; margin-top: 1.5rem; }
+            .ekichoku-company { margin-top: 1.25rem; }
+        </style>
+    </head>
+    <body>
+        <button class="hamburger" id="hamburger">
+            <span> </span>
+            <span> </span>
+            <span> </span>
+        </button>
+        <nav class="sidenav" id="sidenav">
+            <h2>メニュー</h2>
+            <!-- メニュー -->
+        </nav>
+        <div class="overlay" id="overlay"></div>
+        <header>
+            <h1>
+                <a href="index.html"> 全国マルス情報データファイル </a>
+            </h1>
+        </header>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li>
+                    <a href="https://www.zenmidf.jp"> ホーム </a>
+                </li>
+                <li aria-current="page">エキ直</li>
+            </ol>
+        </nav>
+        <main>
+            <div class="station-container">
+                <h2>エキ直</h2>
+                <p>駅名から、会社を横断して駅別ページを探せます。漢字・ひらがな・カタカナ・ローマ字で検索できます。</p>
+                <form class="ekichoku-form" action="ekichoku.html" method="get" role="search">
+                    <input type="search" id="ekichoku-q" name="q" aria-label="駅名" placeholder="例：千歳／ちとせ／Chitose" autocomplete="off" />
+                    <button type="submit">検索</button>
+                </form>
+                <div id="ekichoku-result"></div>
+                <details class="legend-box" id="ekichoku-legend" hidden>
+                    <summary class="legend-title">凡例</summary>
+                    <table class="legend-table">
+                        <thead>
+                            <tr><th>アイコン</th><th>設備名</th></tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                    <p>※私鉄・三セクでは、各社の一覧ページの凡例と表記が異なる場合があります。</p>
+                </details>
+            </div>
+        </main>
+        <footer>
+            <p>
+                <a class="footer-link" href="https://www.zenmidf.jp"> サイトホームに戻る </a>
+            </p>
+            <p class="footer-policy">
+                <a href="https://www.zenmidf.jp/terms.html">利用規約</a>　｜　<a href="https://www.zenmidf.jp/privacy.html">プライバシーポリシー</a>
+            </p>
+            <p class="copyright">
+                ©
+                <span class="current-year"> </span>
+                全国マルス情報データファイル
+            </p>
+        </footer>
+        <script src="js/common.js"></script>
+        <script>
+            // エキ直：駅別ページのある駅を、駅名・よみ・ローマ字で会社横断検索する
+            // 索引 station-individual/ekichoku.json は tools/build.py が駅データから作る
+            (function () {
+                var BASE = "station-individual/";
+                var input = document.getElementById("ekichoku-q");
+                var result = document.getElementById("ekichoku-result");
+                var legend = document.getElementById("ekichoku-legend");
+
+                // 全角半角をそろえ、カタカナはひらがなに、英字は小文字に、空白・記号は除く
+                function norm(s) {
+                    s = String(s || "").normalize("NFKC").toLowerCase();
+                    s = s.replace(/[ァ-ヶ]/g, function (c) {
+                        return String.fromCharCode(c.charCodeAt(0) - 0x60);
+                    });
+                    return s.replace(/[\s\-‐・'’.]/g, "");
+                }
+
+                function el(tag, cls, text) {
+                    var e = document.createElement(tag);
+                    if (cls) e.className = cls;
+                    if (text != null) e.textContent = text;
+                    return e;
+                }
+
+                function message(text) {
+                    result.textContent = "";
+                    result.appendChild(el("p", "message-display", text));
+                }
+
+                function fillLegend(data) {
+                    var tbody = legend.querySelector("tbody");
+                    data.legend.forEach(function (l) {
+                        var tr = el("tr");
+                        var td1 = el("td");
+                        var img = el("img", "station-icon");
+                        img.src = BASE + "svg/" + l[0] + ".svg";
+                        img.alt = l[1];
+                        td1.appendChild(img);
+                        var td2 = el("td");
+                        td2.appendChild(el("strong", null, l[2]));
+                        tr.appendChild(td1);
+                        tr.appendChild(td2);
+                        tbody.appendChild(tr);
+                    });
+                }
+
+                function search(data, q) {
+                    var key = norm(q);
+                    if (key.length > 1 && /駅$/.test(key)) key = key.slice(0, -1);   // 「博多駅」→「博多」
+                    if (!key) return [];
+                    var hits = [];
+                    data.stations.forEach(function (s, i) {
+                        var fields = [norm(s[0]), norm(s[1]), norm(s[2])];
+                        var rank = 9;
+                        fields.forEach(function (f) {
+                            if (!f) return;
+                            var r = f === key ? 0 : f.indexOf(key) === 0 ? 1 : f.indexOf(key) > 0 ? 2 : 9;
+                            // 「（千）千歳」のような同名駅の頭書きは除いて完全一致・前方一致を見る
+                            var g = f.replace(/^\([^)]*\)/, "");
+                            if (g !== f) r = Math.min(r, g === key ? 0 : g.indexOf(key) === 0 ? 1 : 9);
+                            rank = Math.min(rank, r);
+                        });
+                        if (rank < 9) hits.push({ s: s, rank: rank, i: i });
+                    });
+                    hits.sort(function (a, b) {
+                        return a.rank - b.rank || a.s[1].localeCompare(b.s[1], "ja") || a.i - b.i;
+                    });
+                    return hits;
+                }
+
+                function render(data, q, hits) {
+                    result.textContent = "";
+                    if (!hits.length) {
+                        message("「" + q + "」に当てはまる駅は見つかりませんでした。");
+                        return;
+                    }
+                    result.appendChild(el("p", "ekichoku-count", "「" + q + "」の検索結果：" + hits.length + "駅"));
+                    // 会社ごとにまとめ、会社は一覧と同じ順（JR北海道 → … → 私鉄・三セク）に並べる
+                    var byCompany = {};
+                    hits.forEach(function (h) {
+                        (byCompany[h.s[3]] = byCompany[h.s[3]] || []).push(h.s);
+                    });
+                    Object.keys(byCompany)
+                        .map(Number)
+                        .sort(function (a, b) { return a - b; })
+                        .forEach(function (ci) {
+                            var c = data.companies[ci];
+                            result.appendChild(el("h3", "ekichoku-company", c[0] + "（" + byCompany[ci].length + "駅）"));
+                            var ul = el("ul", c[1]);
+                            byCompany[ci].forEach(function (s) {
+                                var li = el("li");
+                                var a = el("a");
+                                a.href = BASE + s[4];
+                                a.appendChild(el("span", null, " " + s[0] + " "));
+                                li.appendChild(a);
+                                var box = el("div", "station-icons-container");
+                                s[5].forEach(function (n, k) {
+                                    var img = el("img", "station-icon");
+                                    img.src = BASE + "svg/" + data.icons[n] + ".svg";
+                                    img.alt = "アイコン" + (k + 1);
+                                    box.appendChild(img);
+                                });
+                                li.appendChild(box);
+                                ul.appendChild(li);
+                            });
+                            result.appendChild(ul);
+                        });
+                    legend.hidden = false;
+                }
+
+                var q = new URLSearchParams(location.search).get("q") || "";
+                input.value = q;
+                if (!q.trim()) return;
+                document.title = "「" + q + "」 | エキ直 | 全国マルス情報データファイル";
+                message("検索しています…");
+                fetch(BASE + "ekichoku.json")
+                    .then(function (r) {
+                        if (!r.ok) throw new Error(r.status);
+                        return r.json();
+                    })
+                    .then(function (data) {
+                        fillLegend(data);
+                        render(data, q.trim(), search(data, q));
+                    })
+                    .catch(function () {
+                        message("駅の一覧を読み込めませんでした。時間をおいてもう一度お試しください。");
+                    });
+            })();
+        </script>
+    </body>
+</html>
