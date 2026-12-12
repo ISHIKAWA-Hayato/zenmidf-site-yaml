@@ -16,6 +16,7 @@ gtag("config", "{{ site.GA }}");
 <meta content="{{ description }}" name="description" />
 <link href="{{ site.ファビコン }}" rel="icon" type="image/png" />
 <link href="{{ root }}css/style.css" rel="stylesheet" />
+{% block extra_head %}{% endblock %}
 </head>
 <body>
 <button class="hamburger" id="hamburger">
