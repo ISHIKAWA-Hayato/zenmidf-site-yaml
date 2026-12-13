@@ -3,8 +3,33 @@
 {% set description = company.説明 %}
 {% set crumbs = group %}
 {% set current = company.会社名 %}
+{% block extra_head %}
+{% if company.凡例 %}
+<style>
+/* サイトは 1rem = 10px（スマホでは 8.8px / 8.25px）なので、それに合わせた寸法 */
+.equipment-filter { margin: 2.5rem 0 1.5rem; padding: 1rem 1.5rem 1.5rem; border: 1px solid #ddd; border-radius: 8px; background-color: #f9f9f9; min-width: 0; }
+.equipment-filter legend { font-weight: bold; font-size: 1.8rem; color: #333; padding: 0 .8rem 0 1.2rem; border-left: 5px solid #4caf50; background-color: #f9f9f9; }
+.equipment-filter .equipment-filter-help { font-size: 1.4rem; color: #666; margin: .5rem 0 1.2rem; }
+.equipment-filter-actions { display: flex; flex-wrap: wrap; gap: .8rem; margin-bottom: 1.2rem; }
+.equipment-filter-actions button { font: inherit; font-size: 1.5rem; font-weight: bold; cursor: pointer; min-height: 40px; padding: .6rem 1.6rem; color: #2e7d32; background-color: #fff; border: 2px solid #4caf50; border-radius: 4px; transition: background-color .2s ease, color .2s ease; }
+.equipment-filter-actions button:hover { background-color: #4caf50; color: #fff; }
+.equipment-filter-actions button:focus-visible { outline: 3px solid #a5d6a7; outline-offset: 2px; }
+.equipment-filter-options { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); gap: .8rem; }
+.equipment-filter-option { display: flex; align-items: center; gap: 1rem; min-height: 44px; padding: .6rem 1.2rem; cursor: pointer; min-width: 0; background-color: #fff; border: 2px solid #ddd; border-radius: 6px; transition: border-color .2s ease, background-color .2s ease; }
+.equipment-filter-option:hover { border-color: #a5d6a7; }
+.equipment-filter-option:has(input:checked) { border-color: #4caf50; background-color: #e8f5e9; }
+.equipment-filter-option:has(input:focus-visible) { outline: 3px solid #a5d6a7; outline-offset: 2px; }
+.equipment-filter-option input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: #2e7d32; cursor: pointer; }
+.equipment-filter-option img { flex: none; width: 24px; height: auto; }
+.equipment-filter-option span { font-size: 1.5rem; line-height: 1.4; overflow-wrap: anywhere; }
+.equipment-filter .equipment-filter-status { font-weight: bold; color: #c62828; margin: 1.2rem 0 0; }
+.station-container [data-equipment-excluded] { display: none !important; }
+@media (prefers-reduced-motion: reduce) { .equipment-filter-actions button, .equipment-filter-option { transition: none; } }
+</style>
+{% endif %}
+{% endblock %}
 {% macro line_block(line) %}
-<details class="train-line-section">
+<details class="train-line-section"{% if company.凡例 %} data-equipment-section{% endif %}>
 <summary><h3{% if line.ID %} id="{{ line.ID }}"{% endif %}>{{ line.名称 }}</h3></summary>
 {% if line.注記 %}
 <p>
@@ -13,7 +38,7 @@
 {% endif %}
 <ul class="{{ company.一覧クラス }}">
 {% for s in line.stations %}
-<li>
+<li{% if company.凡例 %} data-equipment-icons="{{ s.icons | join(' ') }}"{% endif %}>
 <a href="{{ s.href }}">
 <span> {{ s.name }} </span>
 </a>
@@ -55,6 +80,26 @@
 </tbody>
 </table>
 </details>
+{% if company.凡例 %}
+<fieldset class="equipment-filter" id="equipment-filter" aria-describedby="equipment-filter-help" hidden>
+<legend>設備で絞り込み</legend>
+<div class="equipment-filter-actions">
+<button type="button" id="equipment-select-all">全選択</button>
+<button type="button" id="equipment-clear-all">全解除</button>
+</div>
+<p id="equipment-filter-help" class="equipment-filter-help">選択した設備のいずれかがある駅を表示します（全選択時はすべての駅を表示）。</p>
+<div class="equipment-filter-options">
+{% for icon, alt, name in company.凡例 %}
+<label class="equipment-filter-option">
+<input type="checkbox" name="equipment" value="{{ icon }}" checked />
+<img src="{{ si }}svg/{{ icon }}.svg" alt="" class="station-icon" />
+<span>{{ name | replace('（アシストマルス）', '') }}</span>
+</label>
+{% endfor %}
+</div>
+<p id="equipment-filter-status" class="equipment-filter-status" role="status" hidden>選択した設備に該当する駅はありません。</p>
+</fieldset>
+{% endif %}
 {% if areas %}
 <h4>エリアを選択</h4>
 <p>
@@ -74,5 +119,58 @@
 </div>
 {% if company.付記HTML %}
 {{ company.付記HTML }}
+{% endif %}
+{% if company.凡例 %}
+<script>
+(function () {
+    "use strict";
+    const filter = document.getElementById("equipment-filter");
+    const checks = Array.from(filter.querySelectorAll('input[name="equipment"]'));
+    const sections = Array.from(document.querySelectorAll("[data-equipment-section]")).map(function (section) {
+        return {
+            section: section,
+            rows: Array.from(section.querySelectorAll("[data-equipment-icons]")).map(function (row) {
+                return { row: row, icons: row.dataset.equipmentIcons.split(/\s+/) };
+            })
+        };
+    });
+    const status = document.getElementById("equipment-filter-status");
+
+    function applyEquipmentFilter() {
+        const selected = new Set(checks.filter(function (check) {
+            return check.checked;
+        }).map(function (check) {
+            return check.value;
+        }));
+        // 全選択は絞り込みなし（凡例にないアイコンや設備のない駅も表示）。
+        const all = checks.every(function (check) { return check.checked; });
+        let any = false;
+        sections.forEach(function (group) {
+            let visible = false;
+            group.rows.forEach(function (item) {
+                const match = all || item.icons.some(function (icon) { return selected.has(icon); });
+                // 駅名検索の display/hidden を上書きせず、別の条件として適用する。
+                item.row.toggleAttribute("data-equipment-excluded", !match);
+                visible = visible || match;
+            });
+            group.section.toggleAttribute("data-equipment-excluded", !visible);
+            any = any || visible;
+        });
+        status.hidden = any || all;
+    }
+
+    function setAll(checked) {
+        checks.forEach(function (check) { check.checked = checked; });
+        applyEquipmentFilter();
+    }
+
+    filter.addEventListener("change", applyEquipmentFilter);
+    document.getElementById("equipment-select-all").addEventListener("click", function () { setAll(true); });
+    document.getElementById("equipment-clear-all").addEventListener("click", function () { setAll(false); });
+    window.addEventListener("pageshow", applyEquipmentFilter);
+    applyEquipmentFilter();
+    filter.hidden = false;
+})();
+</script>
 {% endif %}
 {% endblock %}
