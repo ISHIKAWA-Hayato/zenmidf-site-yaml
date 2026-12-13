@@ -8,7 +8,7 @@
 <style>
 /* サイトは 1rem = 10px（スマホでは 8.8px / 8.25px）なので、それに合わせた寸法 */
 .equipment-filter { margin: 2.5rem 0 1.5rem; padding: 1rem 1.5rem 1.5rem; border: 1px solid #ddd; border-radius: 8px; background-color: #f9f9f9; min-width: 0; }
-.equipment-filter legend { font-weight: bold; font-size: 1.8rem; color: #333; padding: 0 .8rem 0 1.2rem; border-left: 5px solid #4caf50; background-color: #f9f9f9; }
+.equipment-filter legend { font-weight: bold; font-size: 1.8rem; color: #333; padding: 0 .8rem 0 1.2rem; border-left: 5px solid #4caf50; }
 .equipment-filter .equipment-filter-help { font-size: 1.4rem; color: #666; margin: .5rem 0 1.2rem; }
 .equipment-filter-actions { display: flex; flex-wrap: wrap; gap: .8rem; margin-bottom: 1.2rem; }
 .equipment-filter-actions button { font: inherit; font-size: 1.5rem; font-weight: bold; cursor: pointer; min-height: 40px; padding: .6rem 1.6rem; color: #2e7d32; background-color: #fff; border: 2px solid #4caf50; border-radius: 4px; transition: background-color .2s ease, color .2s ease; }
@@ -24,6 +24,11 @@
 .equipment-filter-option span { font-size: 1.5rem; line-height: 1.4; overflow-wrap: anywhere; }
 .equipment-filter .equipment-filter-status { font-weight: bold; color: #c62828; margin: 1.2rem 0 0; }
 .station-container [data-equipment-excluded] { display: none !important; }
+/* スマホでは2列だとラベルが語の途中で折り返すので1列にし、行を詰める */
+@media (max-width: 480px) {
+  .equipment-filter-options { grid-template-columns: 1fr; gap: .6rem; }
+  .equipment-filter-option { min-height: 40px; padding: .4rem 1rem; }
+}
 @media (prefers-reduced-motion: reduce) { .equipment-filter-actions button, .equipment-filter-option { transition: none; } }
 </style>
 {% endif %}
