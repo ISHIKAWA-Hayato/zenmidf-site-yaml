@@ -1,0 +1,24 @@
+会社名: 道南いさりび鉄道
+会社コード: 41
+ファイル名: 41-south-hokkaido-railway.html
+説明: 道南いさりび鉄道主要各駅のデータ
+絞り込み例: 上磯
+一覧クラス: station-name-otr
+凡例:
+- [to_1-2-4-5-6, みどりの窓口 アイコン, JR券取扱あり]
+- [em_4, 定期券がお求めになれる券売機 アイコン, 定期券がお求めになれる券売機]
+アイコン規則:
+- [1, to_1-2-4-5-6, [きっぷうりば*], [], [MR*, ビジネスえきねっと]]
+- [4, pos_2-4-6, [きっぷうりば*], [], [感熱POS]]
+- [5, em_4, [定期券*]]
+路線:
+- 名称: 道南いさりび鉄道線
+  駅:
+  - {他社駅: 01-Hokkaido/hakodate}
+  - goryokaku
+  - nanaehama
+  - higashi-kunebetsu
+  - kunebetsu
+  - kiyokawaguchi
+  - kamiiso
+  - kikonai
