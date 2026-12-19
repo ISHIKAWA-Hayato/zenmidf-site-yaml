@@ -32,6 +32,10 @@ permissions:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    # WRITEBACK_TOKEN・FTP_USERNAME・FTP_PASSWORD は Environment「production」の Secrets に置く。
+    # production は Deployment branches を main だけに絞っているので、main 以外のブランチで動くワークフローには渡らない
+    # （リポジトリの Secrets に置くと、メンバーがブランチに置いたワークフローからも読めてしまい、main の保護や本番サーバーを素通りできる）
+    environment: production
     steps:
       # 本番に出すのは main だけ。
       # 「Run workflow」で PR のブランチを選ぶと、そのブランチ（main＋その PR の変更だけ）で本番を上書きしてしまい、
