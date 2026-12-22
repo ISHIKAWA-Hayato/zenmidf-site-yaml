@@ -2,9 +2,10 @@
 
 新規実装や大幅変更のときに手元で走らせる道具。YAMLもシートも書き換えない。
 
-準備: スプレッドシートを「ファイル → ダウンロード → Microsoft Excel (.xlsx)」で保存し、
-      リポジトリ直下に zenmidf.xlsx として置く（.gitignore 済み。古い写しを残さないこと）
-      pip install openpyxl
+DFは、Actions（df-snapshot.yml）が毎日取ってきて df-snapshot ブランチに置いている写し（CSV）を読む。
+照合のたびに `git fetch origin df-snapshot` で最新を取ってくるので、手元に何かを置く必要はない。
+（取ってこられないときは、リポジトリ直下に zenmidf.xlsx があればそれを読む）
+DFを手元で落として読ませたいときだけ --xlsx を使う（pip install openpyxl が要る）
 
 使い方:
   python tools/check_df.py                    # data/ の全駅
@@ -13,7 +14,7 @@
   python tools/check_df.py -s kanzaki -s san_takamatsu   # 駅IDで指定
   python tools/check_df.py -c 06-Kyushu       # 会社フォルダで指定
   python tools/check_df.py --missing          # DFにあってYAMLのない駅も一覧にする（未実装の洗い出し）
-  python tools/check_df.py --xlsx 別の場所.xlsx
+  python tools/check_df.py --xlsx zenmidf.xlsx  # 写しでなく、手元に落としたDFを読む
 
 照合の単位は「駅 × DFのシート」。YAML側の設備の対応は各社 _index.yaml の アイコン規則 を使う
 （みどりの窓口=枠1、ＡＭＶ=枠2、ＭＶ=枠3、ＰＯＳ=枠4、高機能券売機=枠5）。
@@ -27,7 +28,9 @@ import subprocess
 import sys
 import unicodedata
 
-import openpyxl
+import csv
+import io
+import os
 import yaml
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -47,6 +50,10 @@ COMPANY = {
 # DFがその会社を載せていないシート（照合しない）。私鉄・三セクの自社POSはDFの対象外
 SKIP_SHEETS = {f: {"ＰＯＳ"} for f in COMPANY.values() if f.startswith("99-Others/")}
 SHEET_SLOT = {"みどりの窓口": 1, "ＡＭＶ": 2, "ＭＶ": 3, "ＰＯＳ": 4, "高機能券売機": 5}
+# 照合に使うシート。df-snapshot ブランチには、この並びのシートだけを CSV にして置く（tools/df_snapshot.py）
+DF_SHEETS = list(SHEET_SLOT) + ["廃止済", "掲載外駅"]
+SNAPSHOT_BRANCH = "df-snapshot"
+SNAPSHOT_REF = f"refs/remotes/origin/{SNAPSHOT_BRANCH}"
 HOURS_COL = {"みどりの窓口": "出札営業時間", "ＡＭＶ": "端末営業時間", "ＭＶ": "端末営業時間", "ＰＯＳ": "出札営業時間"}
 UNSTAFFED = {"遠隔管理（駅社員不在）", "駅員無配置駅"}
 
@@ -181,14 +188,51 @@ def slot_patterns(rules, slot):
 
 
 # ---------- DF 側 ----------
-def load_df(path):
+def read_xlsx(path):
+    """xlsx から照合用のシートを読む。{シート名: [行(tuple)]}。空のセルは None"""
+    import openpyxl
     wb = openpyxl.load_workbook(path, read_only=True, data_only=True)
-    out = collections.defaultdict(list)  # sheet -> [dict]
-    for sheet in list(SHEET_SLOT) + ["廃止済", "掲載外駅"]:
-        if sheet not in wb.sheetnames:
+    return {sh: list(wb[sh].iter_rows(values_only=True)) for sh in DF_SHEETS if sh in wb.sheetnames}
+
+
+def parse_csv(text):
+    """df_snapshot.py が書いた CSV を、read_xlsx と同じ形にする（空文字は None、行の長さはシートの幅にそろえる）"""
+    rows = [[v if v != "" else None for v in r] for r in csv.reader(io.StringIO(text))]
+    width = max((len(r) for r in rows), default=0)
+    return [tuple(r + [None] * (width - len(r))) for r in rows]
+
+
+def read_snapshot():
+    """df-snapshot ブランチの写しを読む。(シート, 写しの日時) を返す。取れなければ (None, 理由)"""
+    git = lambda *a: subprocess.run(["git", *a], cwd=ROOT, capture_output=True, text=True, encoding="utf-8",
+                                env={**os.environ, "TZ": "Asia/Tokyo"})
+    f = git("fetch", "--quiet", "--depth", "1", "origin", f"+{SNAPSHOT_BRANCH}:{SNAPSHOT_REF}")
+    if f.returncode != 0:
+        if git("rev-parse", "--verify", "--quiet", SNAPSHOT_REF).returncode != 0:
+            return None, f"df-snapshot ブランチを取ってこられませんでした（{f.stderr.strip()}）"
+        print("注意: df-snapshot を最新にできなかったので、前に取ってきた写しを使います", file=sys.stderr)
+    sheets = {}
+    for sh in DF_SHEETS:
+        r = git("show", f"{SNAPSHOT_REF}:{sh}.csv")
+        if r.returncode == 0:
+            sheets[sh] = parse_csv(r.stdout)
+    when = git("log", "-1", "--format=%cd", "--date=format-local:%Y-%m-%d %H:%M", SNAPSHOT_REF).stdout.strip()
+    return sheets, when
+
+
+def read_csv_dir(path):
+    """df_snapshot.py が書き出したフォルダ（df-snapshot ブランチの中身と同じ）から読む"""
+    path = pathlib.Path(path)
+    return {sh: parse_csv((path / f"{sh}.csv").read_text(encoding="utf-8")) for sh in DF_SHEETS if (path / f"{sh}.csv").is_file()}
+
+
+def df_rows(sheets):
+    """DFの駅の行を (シート, {列名: 値}) で順に返す（所属会社で絞らない）"""
+    for sheet in DF_SHEETS:
+        if sheet not in sheets:
             print(f"注意: シート「{sheet}」がありません", file=sys.stderr)
             continue
-        rows = list(wb[sheet].iter_rows(values_only=True))
+        rows = sheets[sheet]
         head = [str(h).strip() if h is not None else "" for h in rows[1]]
         prev = None
         for r in rows[2:]:
@@ -202,15 +246,23 @@ def load_df(path):
             prev = r
             d = {h: r[i] for i, h in enumerate(head) if h and i < len(r)}
             d["_no"] = str(r[1]).strip()
-            if d.get("所属会社") in COMPANY:
-                out[sheet].append(d)
+            yield sheet, d
+
+
+def load_df(sheets):
+    out = collections.defaultdict(list)  # sheet -> [dict]
+    for sheet, d in df_rows(sheets):
+        if d.get("所属会社") in COMPANY:
+            out[sheet].append(d)
     return out
 
 
 # ---------- 照合 ----------
 def main():
     ap = argparse.ArgumentParser(description="DFスプレッドシートと駅データYAMLの照合")
-    ap.add_argument("--xlsx", default=str(ROOT / "zenmidf.xlsx"))
+    ap.add_argument("--xlsx", help="df-snapshot の写しでなく、手元に落としたDF（.xlsx）を読む")
+    ap.add_argument("--df-dir", help="df-snapshot の写しでなく、CSV のフォルダ（df_snapshot.py の出力）を読む")
+    ap.add_argument("--df-stations", help="DFの「所属会社<TAB>駅名」を1行ずつ書いたファイル。その駅だけ照合する（df_diff.py が出す）")
     ap.add_argument("-s", "--station", action="append", default=[], help="駅ID（複数可）")
     ap.add_argument("-c", "--company", action="append", default=[], help="会社フォルダ（例 06-Kyushu）")
     ap.add_argument("--changed", nargs="?", const="origin/main", help="比較元から変更・追加した駅だけ")
@@ -220,7 +272,22 @@ def main():
     companies = [c for c in sorted(COMPANY.values()) if (DATA / c).is_dir()
                  and (not a.company or any(c == x or c.startswith(x.rstrip("/") + "/") for x in a.company))]
     stations, rules, indexed = load_yaml(companies)
-    df = load_df(a.xlsx)
+    if a.df_dir:
+        sheets = read_csv_dir(a.df_dir)
+        print(f"DF: {a.df_dir}", file=sys.stderr)
+    elif a.xlsx:
+        sheets = read_xlsx(a.xlsx)
+        print(f"DF: {a.xlsx}", file=sys.stderr)
+    else:
+        sheets, when = read_snapshot()
+        if sheets is not None:
+            print(f"DF: df-snapshot の写し（最後に中身が変わったのは {when} JST）", file=sys.stderr)
+        elif (ROOT / "zenmidf.xlsx").is_file():
+            print(f"注意: {when}。リポジトリ直下の zenmidf.xlsx を読みます", file=sys.stderr)
+            sheets = read_xlsx(ROOT / "zenmidf.xlsx")
+        else:
+            sys.exit(f"{when}。手元に落としたDFを --xlsx で指定してください")
+    df = load_df(sheets)
 
     # 駅名 → 駅（同名が複数なら一覧に載っている方を優先）
     by_name = collections.defaultdict(list)
@@ -268,6 +335,15 @@ def main():
             changed |= {(folder, w) for w in ids(new) - ids(old)}
         targets &= changed
         print(f"比較元 {a.changed} から変更・追加した駅: {len(targets)} 駅")
+    if a.df_stations:
+        picked = set()
+        for line in pathlib.Path(a.df_stations).read_text(encoding="utf-8").splitlines():
+            comp, _, name = line.partition("\t")
+            if comp in COMPANY and COMPANY[comp] in companies:
+                st, _ = resolve(COMPANY[comp], name)
+                if st:
+                    picked.add((st.company, st.id))
+        targets &= picked
 
     issues = collections.defaultdict(list)  # (folder,sid) -> [(区分, 文)]
     seen = collections.defaultdict(set)     # (folder,sid) -> {sheet}

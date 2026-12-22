@@ -87,7 +87,9 @@ python tools/build.py        # data/ → dist/ に生成（Actions と同じも�
 <details>
 <summary><b>DF スプレッドシートとの照合</b></summary>
 
-スプレッドシートを「ファイル → ダウンロード → Microsoft Excel (.xlsx)」で保存し、リポジトリ直下に `zenmidf.xlsx` として置きます（古い写しは残さない）。`check_df.py` は駅×シート単位で、設備の有無・機種・端末数・営業時間・営業形態・駅員配置・廃止済／掲載外との矛盾を報告します。YAML もシートも書き換えません。私鉄・三セクの自社 POS は DF の対象外なので照合しません。
+DF は Actions（`df-snapshot.yml`）が毎日 3:17 に落として、照合に使うシートだけを CSV にし、`df-snapshot` ブランチに置いています（中身が変わった日だけコミット。main とは無関係で、サイトの公開には使いません）。中身が変わった日は、前回との差分（増えた・消えた・変わった行）と、その駅の YAML との食い違いを Issue「DF の変更 日付」に立てます（`tools/df_diff.py`）。`check_df.py` は照合のたびにこのブランチを取ってきて読むので、手元に何かを置く必要はありません。手元に落とした DF で照合したいときは `--xlsx zenmidf.xlsx` を付けます。
+
+`check_df.py` は駅×シート単位で、設備の有無・機種・端末数・営業時間・営業形態・駅員配置・廃止済／掲載外との矛盾を報告します。YAML もシートも書き換えません。私鉄・三セクの自社 POS は DF の対象外なので照合しません。
 
 新しい駅の実装や大きな変更のあとに使います。
 
@@ -110,10 +112,10 @@ tools/          生成・照合・変換の道具
 gas/            共有ドライブ → inbox/ の GAS（GAS 側に貼って使う控え）
 docs/           手引き
 original/       JR四国の YAML 化のときに比較に使った公開中ページ（2026-11-09時点）
-.github/        PR の確認（check.yml）と公開（deploy.yml）
+.github/        PR の確認（check.yml）・公開（deploy.yml）・DF の写しの取得（df-snapshot.yml）
 ```
 
-`dist/`（生成結果）と `zenmidf.xlsx`（DF の写し）は GitHub には送りません。
+`dist/`（生成結果）と、手元に落とした `zenmidf.xlsx` は GitHub には送りません。
 
 <details>
 <summary><b>運用メモ（代表・管理者向け）</b></summary>
