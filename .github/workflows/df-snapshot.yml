@@ -1,10 +1,11 @@
 name: DF の写しを取得
 
 # 公開スプレッドシート（DF）を毎日落として、照合に使うシートだけを CSV にし、df-snapshot ブランチに置く。
+# 前回の写しから変わっていたら、差分（増えた・消えた・変わった行）と、その駅の YAML との食い違いを Issue にする。
 # tools/check_df.py はこの写しを読む（手元に zenmidf.xlsx を置かなくてよい）。
-# - 書き込むのは df-snapshot ブランチだけ。main には触らない（main の保護も例外も要らない）。Secret も使わない
-# - 中身が変わったときだけコミットする
-# - PR では、DF を落として CSV にできるかだけ試す（ブランチには書き込まない）
+# - 書き込むのは df-snapshot ブランチと Issue だけ。main には触らない（main の保護も例外も要らない）。Secret も使わない
+# - PR を作る設定（Actions に PR の作成・承認を許す設定）は使わない。オフのままでよい
+# - PR では、DF を落として CSV にし、今の写しとの差分を出すところまで試す（ブランチにも Issue にも書かない）
 
 on:
   schedule:
@@ -14,10 +15,12 @@ on:
     paths:
       - ".github/workflows/df-snapshot.yml"
       - "tools/df_snapshot.py"
+      - "tools/df_diff.py"
       - "tools/check_df.py"
 
 permissions:
   contents: write
+  issues: write
 
 concurrency:
   group: df-snapshot
@@ -26,6 +29,7 @@ concurrency:
 env:
   # DF（「リンクを知っている全員が閲覧可」のスプレッドシート）。ホームの DF へのリンクと同じもの
   DF_ID: 10ilEADQNG-B8yo4Nk4glV9ZywZp8akSDwYtIoaZMHUw
+  SNAP: ${{ github.workspace }}/../snap
 
 jobs:
   snapshot:
@@ -46,17 +50,32 @@ jobs:
         shell: bash
         run: python tools/df_snapshot.py "$RUNNER_TEMP/zenmidf.xlsx" "$RUNNER_TEMP/df" | tee -a "$GITHUB_STEP_SUMMARY"
 
+      - name: 今の写しと比べる
+        id: diff
+        shell: bash
+        run: |
+          if git fetch --depth 1 origin df-snapshot; then
+            git worktree add -q --detach "$SNAP" FETCH_HEAD
+            echo "old=$(TZ=Asia/Tokyo git log -1 --format=%cd --date=format-local:'%Y-%m-%d %H:%M' FETCH_HEAD)" >> "$GITHUB_OUTPUT"
+            python tools/df_diff.py "$SNAP" "$RUNNER_TEMP/df" --stations "$RUNNER_TEMP/stations.txt" > "$RUNNER_TEMP/diff.md"
+            if [ -s "$RUNNER_TEMP/stations.txt" ]; then
+              python tools/check_df.py --df-dir "$RUNNER_TEMP/df" --df-stations "$RUNNER_TEMP/stations.txt" > "$RUNNER_TEMP/check.txt" 2>&1 || true
+            fi
+            echo "changed=$([ "$(head -1 "$RUNNER_TEMP/diff.md")" = "差分なし" ] && echo false || echo true)" >> "$GITHUB_OUTPUT"
+          else
+            git worktree add -q --detach "$SNAP"
+            (cd "$SNAP" && git checkout -q --orphan df-snapshot && git rm -rfq .)   # 初回だけ。main の履歴を持たないブランチにする
+            echo "初回のため差分なし" > "$RUNNER_TEMP/diff.md"
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          fi
+          cat "$RUNNER_TEMP/diff.md" >> "$GITHUB_STEP_SUMMARY"
+
       - name: df-snapshot ブランチに書き込む（中身が変わったときだけ）
         if: github.event_name != 'pull_request'
+        working-directory: ${{ env.SNAP }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
-          if git fetch --depth 1 origin df-snapshot; then
-            git checkout -q -B df-snapshot FETCH_HEAD
-          else
-            git checkout -q --orphan df-snapshot   # 初回だけ。main の履歴を持たないブランチにする
-          fi
-          git rm -rq --cached --ignore-unmatch .
           find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
           cp "$RUNNER_TEMP"/df/* .
           git add -A
@@ -64,6 +83,32 @@ jobs:
             echo "DF に変化なし" | tee -a "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
-          git diff --cached --stat | tee -a "$GITHUB_STEP_SUMMARY"
           git commit -q -m "DF の写し $(TZ=Asia/Tokyo date '+%Y-%m-%d %H:%M')"
-          git push origin df-snapshot
+          git push -q origin HEAD:refs/heads/df-snapshot
+
+      - name: 差分を Issue にする
+        if: github.event_name != 'pull_request' && steps.diff.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OLD: ${{ steps.diff.outputs.old }}
+        shell: bash
+        run: |
+          now=$(TZ=Asia/Tokyo date '+%Y-%m-%d %H:%M')
+          body="$RUNNER_TEMP/issue.md"
+          {
+            echo "DF の写しが変わりました（前回 ${OLD} → 今回 ${now}、日本時間）。"
+            echo "差分のコミット：${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/commits/df-snapshot"
+            echo
+            echo "## DF の変更"
+            cat "$RUNNER_TEMP/diff.md"
+            if [ -s "$RUNNER_TEMP/check.txt" ]; then
+              echo
+              echo "## この駅の YAML との食い違い（check_df.py）"
+              echo "DF に合わせるか YAML に合わせるかは、内容を見て決める。対象外の会社（DF の会社対応表にない会社）と、YAML のない駅は出ない。"
+              echo '```'
+              cat "$RUNNER_TEMP/check.txt"
+              echo '```'
+            fi
+          } > "$body"
+          python3 tools/df_diff.py --clip "$body"   # Issue の本文は 65,536 文字まで
+          gh issue create --title "DF の変更 ${now:0:10}" --body-file "$body"

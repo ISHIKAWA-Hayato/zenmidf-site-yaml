@@ -87,7 +87,7 @@ python tools/build.py        # data/ → dist/ に生成（Actions と同じも�
 <details>
 <summary><b>DF スプレッドシートとの照合</b></summary>
 
-DF は Actions（`df-snapshot.yml`）が毎日 3:17 に落として、照合に使うシートだけを CSV にし、`df-snapshot` ブランチに置いています（中身が変わった日だけコミット。main とは無関係で、サイトの公開には使いません）。`check_df.py` は照合のたびにこのブランチを取ってきて読むので、手元に何かを置く必要はありません。手元に落とした DF で照合したいときは `--xlsx zenmidf.xlsx` を付けます。
+DF は Actions（`df-snapshot.yml`）が毎日 3:17 に落として、照合に使うシートだけを CSV にし、`df-snapshot` ブランチに置いています（中身が変わった日だけコミット。main とは無関係で、サイトの公開には使いません）。中身が変わった日は、前回との差分（増えた・消えた・変わった行）と、その駅の YAML との食い違いを Issue「DF の変更 日付」に立てます（`tools/df_diff.py`）。`check_df.py` は照合のたびにこのブランチを取ってきて読むので、手元に何かを置く必要はありません。手元に落とした DF で照合したいときは `--xlsx zenmidf.xlsx` を付けます。
 
 `check_df.py` は駅×シート単位で、設備の有無・機種・端末数・営業時間・営業形態・駅員配置・廃止済／掲載外との矛盾を報告します。YAML もシートも書き換えません。私鉄・三セクの自社 POS は DF の対象外なので照合しません。
 

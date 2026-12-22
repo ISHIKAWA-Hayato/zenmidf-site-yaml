@@ -220,8 +220,14 @@ def read_snapshot():
     return sheets, when
 
 
-def load_df(sheets):
-    out = collections.defaultdict(list)  # sheet -> [dict]
+def read_csv_dir(path):
+    """df_snapshot.py が書き出したフォルダ（df-snapshot ブランチの中身と同じ）から読む"""
+    path = pathlib.Path(path)
+    return {sh: parse_csv((path / f"{sh}.csv").read_text(encoding="utf-8")) for sh in DF_SHEETS if (path / f"{sh}.csv").is_file()}
+
+
+def df_rows(sheets):
+    """DFの駅の行を (シート, {列名: 値}) で順に返す（所属会社で絞らない）"""
     for sheet in DF_SHEETS:
         if sheet not in sheets:
             print(f"注意: シート「{sheet}」がありません", file=sys.stderr)
@@ -240,8 +246,14 @@ def load_df(sheets):
             prev = r
             d = {h: r[i] for i, h in enumerate(head) if h and i < len(r)}
             d["_no"] = str(r[1]).strip()
-            if d.get("所属会社") in COMPANY:
-                out[sheet].append(d)
+            yield sheet, d
+
+
+def load_df(sheets):
+    out = collections.defaultdict(list)  # sheet -> [dict]
+    for sheet, d in df_rows(sheets):
+        if d.get("所属会社") in COMPANY:
+            out[sheet].append(d)
     return out
 
 
@@ -249,6 +261,8 @@ def load_df(sheets):
 def main():
     ap = argparse.ArgumentParser(description="DFスプレッドシートと駅データYAMLの照合")
     ap.add_argument("--xlsx", help="df-snapshot の写しでなく、手元に落としたDF（.xlsx）を読む")
+    ap.add_argument("--df-dir", help="df-snapshot の写しでなく、CSV のフォルダ（df_snapshot.py の出力）を読む")
+    ap.add_argument("--df-stations", help="DFの「所属会社<TAB>駅名」を1行ずつ書いたファイル。その駅だけ照合する（df_diff.py が出す）")
     ap.add_argument("-s", "--station", action="append", default=[], help="駅ID（複数可）")
     ap.add_argument("-c", "--company", action="append", default=[], help="会社フォルダ（例 06-Kyushu）")
     ap.add_argument("--changed", nargs="?", const="origin/main", help="比較元から変更・追加した駅だけ")
@@ -258,7 +272,10 @@ def main():
     companies = [c for c in sorted(COMPANY.values()) if (DATA / c).is_dir()
                  and (not a.company or any(c == x or c.startswith(x.rstrip("/") + "/") for x in a.company))]
     stations, rules, indexed = load_yaml(companies)
-    if a.xlsx:
+    if a.df_dir:
+        sheets = read_csv_dir(a.df_dir)
+        print(f"DF: {a.df_dir}", file=sys.stderr)
+    elif a.xlsx:
         sheets = read_xlsx(a.xlsx)
         print(f"DF: {a.xlsx}", file=sys.stderr)
     else:
@@ -318,6 +335,15 @@ def main():
             changed |= {(folder, w) for w in ids(new) - ids(old)}
         targets &= changed
         print(f"比較元 {a.changed} から変更・追加した駅: {len(targets)} 駅")
+    if a.df_stations:
+        picked = set()
+        for line in pathlib.Path(a.df_stations).read_text(encoding="utf-8").splitlines():
+            comp, _, name = line.partition("\t")
+            if comp in COMPANY and COMPANY[comp] in companies:
+                st, _ = resolve(COMPANY[comp], name)
+                if st:
+                    picked.add((st.company, st.id))
+        targets &= picked
 
     issues = collections.defaultdict(list)  # (folder,sid) -> [(区分, 文)]
     seen = collections.defaultdict(set)     # (folder,sid) -> {sheet}
