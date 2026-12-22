@@ -37,7 +37,7 @@ jobs:
         with:
           python-version: "3.12"
 
-      - run: pip install pyyaml openpyxl
+      - run: pip install pyyaml jinja2 openpyxl   # check_df.py が build.py を読み込むので jinja2 も要る
 
       - name: DF を落とす
         run: curl -fsSL --retry 3 -o "$RUNNER_TEMP/zenmidf.xlsx" "https://docs.google.com/spreadsheets/d/${DF_ID}/export?format=xlsx"
