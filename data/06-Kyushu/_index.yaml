@@ -22,6 +22,7 @@
 - 名称: 鹿児島本線
   駅:
   - mojiko
+  - komorie
   - moji
   - kokura
   - nishi-kokura
@@ -66,6 +67,7 @@
   - kiyama
   - yayoigaoka
   - tosu
+  - hizen-asahi
   - kurume
   - hainuzuka
   - chikugo-funagoya
@@ -117,7 +119,7 @@
 - 名称: 筑肥線
   駅: [shimoyamato, imajuku, kyudai-gakkentoshi, susenji, hatae, itoshimakoko-mae, chikuzen-maebaru, misakigaoka, kafuri, chikuzen-fukae, karatsu, imari]
 - 名称: 筑豊本線（福北ゆたか線※1・若松線・原田線）
-  駅: [wakamatsu, orio, nakama, chikuzen-habu, kurate, chikuzen-ueki, shinnyu, nogata, katsuno, kotake, namazuta, urata, shin-iizuka, iizuka, tento, chikuho_keisen, haruda]
+  駅: [wakamatsu, orio, higashi-mizumaki, nakama, chikuzen-habu, kurate, chikuzen-ueki, shinnyu, nogata, katsuno, kotake, namazuta, urata, shin-iizuka, iizuka, tento, chikuho_keisen, haruda]
 - 名称: 長崎本線
   駅: [tosu, shin-tosu, kanzaki, saga, {駅: balloon-saga, 表示名: 臨）バルーンさが}, kohoku, hizen-kashima, isahaya, urakami, nagasaki]
 - 名称: 西九州新幹線
@@ -134,6 +136,7 @@
   - shimo-sone
   - kusami
   - kanda
+  - obase-nishikodai-mae
   - yukuhashi
   - minami-yukuhashi
   - shindembaru
@@ -197,5 +200,5 @@
   駅: [miyazaki, minami-miyazaki, miyazaki-airport]
 - 名称: 【愛称】福北ゆたか線
   注記: ※1：福北ゆたか線は筑豊本線（折尾～桂川）、篠栗線からなる路線愛称です。
-  駅: [orio, nakama, chikuzen-habu, kurate, chikuzen-ueki, shinnyu, nogata, katsuno, kotake, namazuta, urata, shin-iizuka, iizuka, tento, chikuho_keisen, chikuzen-daibu, kurobaru, kido-nanzoin-mae, chikuzen-yamate,
+  駅: [orio, higashi-mizumaki, nakama, chikuzen-habu, kurate, chikuzen-ueki, shinnyu, nogata, katsuno, kotake, namazuta, urata, shin-iizuka, iizuka, tento, chikuho_keisen, chikuzen-daibu, kurobaru, kido-nanzoin-mae, chikuzen-yamate,
     sasaguri, kadomatsu, chojabaru, harumachi, yusu, yoshizuka, hakata]
