@@ -14,9 +14,23 @@
         <meta charset="utf-8" />
         <meta content="width=device-width, initial-scale=1.0" name="viewport" />
         <title>リンク集 | 全国マルス情報データファイル</title>
-        <meta content="当サイトと相互リンクを締結している各優良鉄道系WEBサイトのご紹介。" name="description" />
+        <meta content="代表オススメのＪＲ運賃計算ＷＥＢ「ふぁれす」のご紹介。" name="description" />
         <link href="/images/fav.png" rel="icon" type="image/png" />
         <link href="css/style.css" rel="stylesheet" />
+        <style>
+            .rec-box { border: 1px solid #ccc; border-radius: 6px; padding: 20px; margin: 16px 0; background: #fff; }
+            .rec-label { display: inline-block; background: #2e7d32; color: #fff; font-size: 0.85em; font-weight: bold; padding: 2px 10px; border-radius: 4px; }
+            .rec-box h3 { margin: 10px 0 4px; }
+            .rec-by { color: #555; font-size: 0.9em; margin: 0 0 12px; }
+            .rec-box h4 { margin: 20px 0 6px; }
+            .rec-box li { margin-bottom: 6px; }
+            .container .rec-box a.rec-button { display: inline-block; background: #2e7d32; color: #fff; font-weight: bold; text-decoration: none; padding: 10px 20px; border-radius: 6px; }
+            .container .rec-box a.rec-button:hover { background: #1b5e20; color: #fff; }
+            @media (max-width: 480px) {
+                .rec-box { padding: 14px; }
+                .container .rec-box a.rec-button { display: block; text-align: center; }
+            }
+        </style>
     </head>
     <body>
         <button class="hamburger" id="hamburger">
@@ -45,19 +59,36 @@
         <main>
             <div class="container">
                 <h2>リンク集</h2>
-                <h3>相互リンク</h3>
-                <ul>
-                    <li>
-                        <a href="https://tatebori.static.jp/" target="_blank">たてぼりのページ</a
-                        >（ＪＲ運賃計算ＷＥＢ「ふぁれす」）
-                    </li>
-                </ul>
-                <h3>ISHIKAWA's Development Lab 制作ツール</h3>
-                <ul>
-                    <li>
-                        <a href="routemap/index.html" target="_blank">路線図ジェネレータwebアプリ（仮称）</a>
-                    </li>
-                </ul>
+                <div class="rec-box">
+                    <span class="rec-label">代表オススメ</span>
+                    <h3>ＪＲ運賃計算ＷＥＢ「ふぁれす」（FARES）</h3>
+                    <p class="rec-by">制作：たてぼり（たてぼり製作所／zenmidf 渉外部門PM）</p>
+                    <p>
+                        ＪＲ線の乗車券に特化した運賃計算サイトです。乗る路線と駅を順に入力すると、営業キロ・運賃・有効期間・途中下車の可否を確認できます。最長普通乗車券のような複雑な経路や、一部の連絡乗車券にも対応しています。
+                    </p>
+                    <p>
+                        <a class="rec-button" href="https://tatebori.static.jp/f/" target="_blank">ふぁれすで運賃を計算する</a>
+                    </p>
+                    <h4>主な機能</h4>
+                    <ul>
+                        <li><strong>カナコード入力</strong>：マルスのカナコードに似せた文字列や路線名で、経路をまとめて入力できます。</li>
+                        <li><strong>ＭＲ式経路入力</strong>：ＭＲ型端末の操作を模した画面で、経路を入力できます。</li>
+                        <li><strong>経路自動案内</strong>：発駅と着駅から、経路の候補を表示します。</li>
+                        <li><strong>分割計算</strong>（開発中）：乗車券を２～４枚に分けたときの、最も安い分け方を探します。</li>
+                        <li><strong>割引の計算</strong>：学割・株主優待割引・障害者割引・団体などを選べます。</li>
+                        <li><strong>保存・共有</strong>：経路をブラウザに保存したり、ＵＲＬで共有したりできます。</li>
+                    </ul>
+                    <h4>関連ページ</h4>
+                    <ul>
+                        <li><a href="https://tatebori.static.jp/f/explain.html" target="_blank">使い方・対応路線</a></li>
+                        <li><a href="https://tatebori.static.jp/f/2025/" target="_blank">ＪＲ東日本の2026年運賃改定前の版</a></li>
+                        <li><a href="https://tatebori.static.jp/" target="_blank">たてぼり製作所（トップページ）</a></li>
+                    </ul>
+                    <h4>ご利用にあたって</h4>
+                    <p>
+                        個人が開発しているサイトのため、計算結果が実際の運賃と異なる場合があります。ＪＲなど関係各所へのお問い合わせはお控えください。不具合の報告は、制作者のX（<a href="https://x.com/tatebori313" target="_blank">@tatebori313</a>）で受け付けています。
+                    </p>
+                </div>
             </div>
         </main>
         <footer>
